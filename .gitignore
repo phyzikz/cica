@@ -1,0 +1,3 @@
+# Keep the kliens directory, but do not commit its files
+kliens/*
+!kliens/.gitkeep

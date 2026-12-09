@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="hu" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin lekérdezés</title>
+  <link rel="stylesheet" href="../vendor/bootstrap/bootstrap.min.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body class="admin-body d-flex">
+  <aside class="admin-sidebar p-3">
+    <nav class="nav flex-column gap-1">
+      <a class="nav-link" href="index.html">Állatok</a>
+      <a class="nav-link active" href="lekerdezes.html">Lekérdezés</a>
+    </nav>
+  </aside>
+  <main class="admin-main w-100">
+    <h1 class="h3 mb-3">Lekérdezés</h1>
+    <form id="qForm" class="admin-card p-3 row g-3 mb-3">
+      <div class="col-md-2"><label class="form-label">Név</label><input name="q" class="form-control" /></div>
+      <div class="col-md-2"><label class="form-label">Faj</label><select name="faj" class="form-select"><option value="">Mind</option><option value="0">Macska</option><option value="1">Kutya</option></select></div>
+      <div class="col-md-2"><label class="form-label">Nem</label><input name="nem" class="form-control" placeholder="him,nosteny" /></div>
+      <div class="col-md-2"><label class="form-label">Ivartalan</label><select name="ivartalan" class="form-select"><option value="">—</option><option value="1">Igen</option><option value="0">Nem</option></select></div>
+      <div class="col-md-1"><label class="form-label">Kor min</label><input name="kor_min" type="number" class="form-control" /></div>
+      <div class="col-md-1"><label class="form-label">Kor max</label><input name="kor_max" type="number" class="form-control" /></div>
+      <div class="col-md-2"><label class="form-label">Állapot</label><select name="allapot" class="form-select"><option value="">Mind</option><option value="gazdisodott">Gazdisodott</option><option value="orokbefogadhato">Örökbefogadható</option></select></div>
+      <div class="col-md-2 form-check mt-4"><input class="form-check-input" type="checkbox" id="minden" name="minden" value="1" checked /><label class="form-check-label" for="minden">Gazdisodott is</label></div>
+      <div class="col-md-2 form-check mt-4"><input class="form-check-input" type="checkbox" id="csak_foto" name="csak_foto" value="1" /><label class="form-check-label" for="csak_foto">Csak fotós</label></div>
+      <div class="col-12"><button class="btn btn-success">Futtatás</button></div>
+    </form>
+    <p id="count" class="text-secondary"></p>
+    <div class="admin-card p-0 overflow-auto">
+      <table class="table table-admin mb-0"><thead><tr><th>ID</th><th>Név</th><th>Faj</th><th>Nem</th><th>Kor</th><th>Állapot</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </main>
+  <script src="../vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="../js/api.js"></script>
+  <script>
+    const api = window.MenhelyApi;
+    async function guard() {
+      const s = await api.apiFetch('/session');
+      if (!s.bejelentkezve) location.href = 'index.html';
+    }
+    document.getElementById('qForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const p = Object.fromEntries(fd.entries());
+      if (!document.getElementById('csak_foto').checked) delete p.csak_foto;
+      if (!document.getElementById('minden').checked) delete p.minden;
+      const data = await api.apiFetch('/allatok' + api.buildQuery(p));
+      document.getElementById('count').textContent = 'Találat: ' + data.darab;
+      document.getElementById('rows').innerHTML = data.allatok.map((a) => `<tr>
+        <td>${a.id}</td><td>${a.nev}</td><td>${a.faj_szoveg}</td><td>${a.nem}</td><td>${a.kor_szoveg}</td><td>${a.allapot}</td>
+        <td><a class="btn btn-sm btn-outline-light" href="index.html#edit-${a.id}">Szerk.</a></td></tr>`).join('');
+    });
+    guard();
+  </script>
+</body>
+</html>

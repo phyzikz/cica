@@ -1,0 +1,126 @@
+:root {
+  --admin-bg: #0d1117;
+  --admin-panel: #161b22;
+  --admin-border: #30363d;
+  --admin-text: #e6edf3;
+  --admin-accent: #3fb950;
+}
+
+body.admin-body {
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  min-height: 100vh;
+}
+
+/* Bootstrap .d-flex comes later than .d-none and both use !important, so d-none d-flex stays visible. */
+#loginView.d-none,
+#appView.d-none {
+  display: none !important;
+}
+
+#loginView {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--admin-bg);
+}
+
+.admin-sidebar {
+  width: 240px;
+  min-height: 100vh;
+  background: #010409;
+  border-right: 1px solid var(--admin-border);
+}
+
+.admin-sidebar .nav-link {
+  color: #8b949e;
+  border-radius: 0.5rem;
+}
+
+.admin-sidebar .nav-link.active,
+.admin-sidebar .nav-link:hover {
+  color: var(--admin-text);
+  background: var(--admin-panel);
+}
+
+.admin-main {
+  flex: 1;
+  padding: 1.5rem 2rem;
+}
+
+.admin-card {
+  background: var(--admin-panel);
+  border: 1px solid var(--admin-border);
+  border-radius: 0.75rem;
+}
+
+.table-admin {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--admin-text);
+  --bs-table-border-color: var(--admin-border);
+}
+
+.form-control,
+.form-select {
+  background: #0d1117;
+  border-color: var(--admin-border);
+  color: var(--admin-text);
+}
+
+.photo-drop {
+  border: 1px dashed var(--admin-border);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  background: #0d1117;
+  cursor: pointer;
+}
+
+.photo-drop.is-over {
+  border-color: var(--admin-accent);
+  background: rgba(63, 185, 80, 0.08);
+}
+
+.photo-row {
+  cursor: grab;
+}
+
+.photo-row.is-dragging {
+  opacity: 0.45;
+}
+
+.api-name {
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 700;
+}
+
+.api-public {
+  color: #3fb950;
+}
+
+.api-admin {
+  color: #f85149;
+}
+
+.manual-code {
+  background: #010409;
+  border: 1px solid var(--admin-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 2.5rem 0.75rem 0.75rem;
+  margin: 0;
+  white-space: pre-wrap;
+  position: relative;
+}
+
+.manual-copy {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background: #0d1117;
+  color: var(--admin-text);
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 0.2rem rgba(63, 185, 80, 0.2);
+}

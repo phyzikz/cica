@@ -1,0 +1,572 @@
+<article class="manual">
+    <h2 class="h4 mb-2">Felhasználói kézikönyv</h2>
+    <p>
+        A böngésző a <code>fetch</code> függvénnyel kérdez a szervertől. Az
+        <code>await</code> megvárja a választ, ezért a függvény elején ott van
+        az <code>async</code> szó. A szerver címe mindig
+        <code>http://localhost/cica/api</code>: a
+        <code>GET /session</code> teljes címe például
+        <code>http://localhost/cica/api/session</code>.
+    </p>
+    <p>
+        A <strong class="api-public">zöld</strong> (nyilvános) végpontot bárki
+        meghívhatja, belépés nélkül is. A
+        <strong class="api-admin">piros</strong> (admin) végpont csak
+        belépés után ad érdemi választ. Belépés nélkül
+        <code>401</code>-es kóddal és a
+        <code>{ "hiba": "Bejelentkezés szükséges." }</code> üzenettel válaszol.
+        Sikeres belépéskor a szerver sütit ad; a böngésző csak akkor küldi
+        vissza, ha a <code>fetch</code> beállításai közt ott van a
+        <code>credentials: 'include'</code>. Ezt minden kérésnél add meg, a
+        nyilvános végpontoknál is. JSON küldéskor a fejléc
+        <code>Content-Type: application/json</code>, a törzs
+        <code>JSON.stringify</code> szövege. Képfeltöltéskor
+        (<code>FormData</code>) a Content-Type fejlécet ne állítsd be: a
+        böngésző maga teszi rá a határoló jelet.
+    </p>
+    <p>
+        Ha a válasz nem sikeres, a body általában
+        <code>{ "hiba": "magyar szöveg" }</code>. A
+        <code>valasz.ok</code> akkor igaz, ha a státuszkód 200 és 299 közé esik.
+    </p>
+
+    <h3 class="h5 mt-4">Belépés és kilépés</h3>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-public">GET /cica/api/session</span>
+        </h4>
+        <p class="mb-2">
+            Megkérdezi, bent vagy-e még. Oldalbetöltéskor hasznos: ha a süti él,
+            nem kell újra beírni a jelszót. A válasz
+            <code>{ bejelentkezve: true, nev: "admin" }</code> vagy
+            <code>{ bejelentkezve: false, nev: null }</code>.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function vanESession() {
+  const valasz = await fetch('http://localhost/cica/api/session', {
+    credentials: 'include',
+  });
+  const adat = await valasz.json();
+  console.log(adat.bejelentkezve, adat.nev);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-public">POST /cica/api/belepes</span>
+        </h4>
+        <p class="mb-2">
+            Név és jelszó JSON-ben. Gyakorláshoz:
+            <code>admin</code> / <code>12345678</code>. Siker:
+            <code>{ ok: true, nev: "admin" }</code>, és a böngésző elteszi a
+            sütit. Hiányzó név vagy jelszó: 400. Hibás adat: 401,
+            <code>{ "hiba": "Hibás belépési adatok." }</code>.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function belepes() {
+  const valasz = await fetch('http://localhost/cica/api/belepes', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nev: 'admin', jelszo: '12345678' }),
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba || 'Belépés sikertelen');
+  }
+  console.log('Belépve:', adat.nev);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-public">POST /cica/api/kilepes</span>
+        </h4>
+        <p class="mb-2">
+            Törli a munkamenetet. A válasz mindig
+            <code>{ "ok": true }</code>, akkor is, ha előtte nem volt belépés.
+            Utána az admin végpontok 401-et adnak, amíg újra be nem lépsz. A
+            kéréshez nem kell törzset küldeni. Nyilvános végpont: nem kell
+            belépés.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function kilepes() {
+  const valasz = await fetch('http://localhost/cica/api/kilepes', {
+    method: 'POST',
+    credentials: 'include',
+  });
+  const adat = await valasz.json();
+  console.log(adat); // { ok: true }
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <h3 class="h5 mt-4">Menhely adatai</h3>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-public">GET /cica/api/menhely</span>
+        </h4>
+        <p class="mb-2">
+            A menhely neve, irányítószáma, városa, utcája, házszáma, e-mailje és
+            telefonja. Nincs <code>id</code> a válaszban. Ha nincs menhelyadat:
+            404.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function menhelyBetoltes() {
+  const valasz = await fetch('http://localhost/cica/api/menhely', {
+    credentials: 'include',
+  });
+  const menhely = await valasz.json();
+  console.log(menhely.nev, menhely.varos, menhely.email, menhely.telefon);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6"><span class="api-name api-admin">PUT /cica/api/menhely</span></h4>
+        <p class="mb-2">
+            Felülírja a menhely elérhetőségét. Minden mezőt el kell küldeni.
+            Csak belépés után működik. Siker: <code>{ ok: true }</code>.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function menhelyMentes() {
+  const valasz = await fetch('http://localhost/cica/api/menhely', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nev: 'Macska Menhely',
+      iranyitoszam: '1111',
+      varos: 'Budapest',
+      utca: 'Példa utca',
+      hazszam: '1.',
+      email: 'info@macskamenhely.local',
+      telefon: '+36 1 234 5678',
+    }),
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba);
+  }
+  console.log(adat);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <h3 class="h5 mt-4">Állatok olvasása</h3>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-public">GET /cica/api/allatok</span>
+        </h4>
+        <p class="mb-2">
+            Lista. Alapból a gazdisodott állatok kimaradnak. A válasz:
+            <code>{ darab, allatok }</code>. Egy elemben ott van a
+            <code>faj</code> (0 macska, 1 kutya), a <code>faj_szoveg</code>, a
+            <code>kor_szoveg</code> és a <code>boritokep</code> (vagy
+            <code>null</code>).
+        </p>
+        <p class="mb-2">
+            Szűrők a cím végén, mind elhagyható:
+        </p>
+        <ul>
+            <li><code>q</code>: a név egy részletére keres.</li>
+            <li><code>faj</code>: <code>0</code> macska, <code>1</code> kutya.</li>
+            <li>
+                <code>nem</code>: <code>him</code>, <code>nosteny</code>,
+                <code>ivartalan_him</code> vagy
+                <code>ivartalan_nosteny</code>. Vesszővel több is megadható.
+            </li>
+            <li>
+                <code>ivartalan</code>: <code>1</code> csak ivartalanított,
+                <code>0</code> csak nem ivartalanított.
+            </li>
+            <li>
+                <code>kor_min</code> és <code>kor_max</code>: életkor hónapban.
+            </li>
+            <li>
+                <code>ismeretlen=1</code>: csak ismeretlen korúak; ilyenkor a
+                <code>kor_min</code> és a <code>kor_max</code> nem számít.
+            </li>
+            <li><code>csak_foto=1</code>: csak legalább egy képpel.</li>
+            <li>
+                <code>allapot</code>: <code>orokbefogadhato</code>,
+                <code>van_jelolt</code>, <code>gazdisodott</code>,
+                <code>ideiglenes</code> vagy <code>karanten</code>.
+            </li>
+            <li>
+                <code>minden=1</code>: a gazdára találtak is bekerülnek (az
+                admin listához kell).
+            </li>
+        </ul>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function allatokListaja() {
+  const parameterek = new URLSearchParams();
+  parameterek.set('faj', '0');
+  parameterek.set('csak_foto', '1');
+  const valasz = await fetch('http://localhost/cica/api/allatok?' + parameterek.toString(), {
+    credentials: 'include',
+  });
+  const adat = await valasz.json();
+  console.log('Találat:', adat.darab);
+  adat.allatok.forEach(function (allat) {
+    console.log(allat.id, allat.nev, allat.kor_szoveg, allat.boritokep);
+  });
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-public">GET /cica/api/allatok/{id}</span>
+        </h4>
+        <p class="mb-2">
+            Egy állat minden mezője, plusz a <code>kepek</code> tömb. A
+            megjelenítéshez a három publikus mező kell:
+            <code>id</code>, <code>sorrend</code>, <code>url</code>. A válaszban
+            ott van még a <code>fajlnev</code> és az <code>allat_id</code> is.
+            Az <code>{id}</code> helyére számot írsz, például
+            <code>/cica/api/allatok/3</code>. Ha nincs ilyen állat: 404,
+            <code>{ "hiba": "Nem található." }</code>.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function egyAllat(id) {
+  const valasz = await fetch('http://localhost/cica/api/allatok/' + id, {
+    credentials: 'include',
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba || 'Nem található');
+  }
+  console.log(adat.nev, adat.nem, adat.allapot);
+  (adat.kepek || []).forEach(function (kep) {
+    console.log(kep.id, kep.url, kep.sorrend);
+  });
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <h3 class="h5 mt-4">Állatok írása</h3>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-admin">POST /cica/api/allatok</span>
+        </h4>
+        <p class="mb-2">
+            Új állat. A név kötelező. A <code>faj</code> 0 vagy 1. A
+            <code>nem</code> lehet <code>him</code>, <code>nosteny</code>,
+            <code>ivartalan_him</code>, <code>ivartalan_nosteny</code>. Az
+            <code>allapot</code> lehet <code>orokbefogadhato</code>,
+            <code>van_jelolt</code>, <code>gazdisodott</code>,
+            <code>ideiglenes</code>, <code>karanten</code>. A
+            <code>kor_honap</code> 0, ha ismeretlen. Üres szöveg helyett
+            <code>null</code> mehet. Siker: 201, a válaszban ott az új
+            <code>id</code>.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function ujAllat() {
+  const valasz = await fetch('http://localhost/cica/api/allatok', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      faj: 0,
+      nev: 'Cirmi',
+      nem: 'nosteny',
+      kor_honap: 8,
+      allapot: 'orokbefogadhato',
+      chipszam: null,
+      oltasi_konyv: null,
+      torzskonyv: null,
+      fajta: null,
+      egeszseg: null,
+      jellem: 'Barátságos',
+      egyeb: null,
+    }),
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba);
+  }
+  console.log('Új azonosító:', adat.id);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-admin">PUT /cica/api/allatok/{id}</span>
+        </h4>
+        <p class="mb-2">
+            Meglévő állat módosítása. Ugyanaz a JSON, mint új állatnál. A válasz
+            a frissített állat. Ismeretlen id: 404.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function allatModositas(id) {
+  const valasz = await fetch('http://localhost/cica/api/allatok/' + id, {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      faj: 0,
+      nev: 'Cirmi',
+      nem: 'ivartalan_nosteny',
+      kor_honap: 14,
+      allapot: 'orokbefogadhato',
+    }),
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba);
+  }
+  console.log('Mentve:', adat.nev);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-admin">DELETE /cica/api/allatok/{id}</span>
+        </h4>
+        <p class="mb-2">
+            Törli az állatot és a képfájljait is a lemezről. Siker:
+            <code>{ ok: true }</code>.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function allatTorles(id) {
+  const valasz = await fetch('http://localhost/cica/api/allatok/' + id, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba);
+  }
+  console.log(adat);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <h3 class="h5 mt-4">Képek</h3>
+    <p>
+        Csak JPG vagy PNG, legalább 320×200 pixel (ezt az
+        <code>ImageService</code> ellenőrzi). Állatonként legfeljebb 5 kép.
+        A fájl mezőneve: <code>kep</code>. Az elsőként feltöltött kép lesz a
+        borítókép, a továbbiak a 2–5. helyre kerülnek.
+    </p>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-admin">POST /cica/api/allatok/{id}/kepek</span>
+        </h4>
+        <p class="mb-2">
+            Egy kép feltöltése. A <code>fajl</code> egy
+            <code>&lt;input type="file"&gt;</code> első eleme. Ne adj meg
+            <code>Content-Type</code> fejlécet: a böngésző maga teszi rá a
+            határt. Siker: 201, a válaszban <code>id</code>,
+            <code>sorrend</code>, <code>url</code>. Hiányzó fájl, nem JPG/PNG,
+            túl kicsi kép, vagy már 5 kép: 400. Nincs ilyen állat: 404.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function kepFeltoltes(allatId, fajl) {
+  const form = new FormData();
+  form.append('kep', fajl);
+  const valasz = await fetch('http://localhost/cica/api/allatok/' + allatId + '/kepek', {
+    method: 'POST',
+    credentials: 'include',
+    body: form,
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba);
+  }
+  console.log('Feltöltve:', adat.url);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-admin"
+                >PUT /cica/api/allatok/{id}/kepek/sorrend</span
+            >
+        </h4>
+        <p class="mb-2">
+            A <code>sorrend</code> tömb a képazonosítók új sora, balról jobbra.
+            Az első lesz a borítókép. A válasz a teljes állat a friss
+            <code>kepek</code> tömbbel.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function kepSorrend(allatId) {
+  const valasz = await fetch('http://localhost/cica/api/allatok/' + allatId + '/kepek/sorrend', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sorrend: [5, 2, 8] }),
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba);
+  }
+  console.log(adat.kepek);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="admin-card p-3 mb-3">
+        <h4 class="h6">
+            <span class="api-name api-admin">DELETE /cica/api/kepek/{id}</span>
+        </h4>
+        <p class="mb-2">
+            Itt az <code>{id}</code> a kép azonosítója, nem az állaté. A fájl is
+            törlődik. Siker: <code>{ ok: true }</code>.
+        </p>
+        <div class="position-relative">
+            <pre class="manual-code">
+async function kepTorles(kepId) {
+  const valasz = await fetch('http://localhost/cica/api/kepek/' + kepId, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  const adat = await valasz.json();
+  if (!valasz.ok) {
+    throw new Error(adat.hiba);
+  }
+  console.log(adat);
+}</pre
+            >
+            <button
+                type="button"
+                class="btn btn-sm btn-outline-light manual-copy"
+                data-copy
+                aria-label="Másolás"
+            >
+                <i class="bi bi-clipboard"></i>
+            </button>
+        </div>
+    </section>
+</article>
